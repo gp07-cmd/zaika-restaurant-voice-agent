@@ -1,12 +1,16 @@
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
+import path from 'path';
+import fs from 'fs';
+import { fileURLToPath } from 'url';
 import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
 import { initDb, isUsingPostgres, getMenu, toggleMenuAvailability, getOrders, updateOrderStatus } from './db.js';
 import { handleChatTurn, resetSession, getSessionState } from './agent.js';
 
 dotenv.config();
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 app.use(cors());
 app.use(express.json());
@@ -147,6 +151,14 @@ app.post('/api/tts', async (req, res) => {
     if (!res.headersSent) res.status(500).json({ error: err.message || 'TTS failed' });
   }
 });
+
+const clientDist = path.join(__dirname, '../../client/dist');
+if (fs.existsSync(clientDist)) {
+  app.use(express.static(clientDist));
+  app.get('*', (req, res) => {
+    res.sendFile(path.join(clientDist, 'index.html'));
+  });
+}
 
 initDb().then(() => {
   app.listen(PORT, () => {
